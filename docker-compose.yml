@@ -1,0 +1,48 @@
+# Déploie WordPress + MariaDB + Nginx Proxy Manager sur un Linode.
+# ⚠ Ce fichier contient 3 erreurs de sécurité/réseau à corriger.
+
+services:
+  wordpress:
+    image: wordpress:latest
+    restart: always
+    environment:
+      WORDPRESS_DB_HOST: db               # ERREUR 1 : le service s'appelle « database », pas « db »
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: password123
+      WORDPRESS_DB_NAME: wordpress
+    ports:
+      - "8080:80"
+    volumes:
+      - wp_data:/var/www/html
+
+  database:
+    image: mariadb:latest
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: password123
+    ports:
+      - "3306:3306"                        # ERREUR 2 : la base est exposée sur Internet
+    volumes:
+      - db_data:/var/lib/mysql
+
+  npm:
+    image: jc21/nginx-proxy-manager:latest
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - npm_data:/data
+      - npm_letsencrypt:/etc/letsencrypt
+
+# ERREUR 3 : tout est sur le réseau par défaut — aucune séparation front/back.
+
+volumes:
+  wp_data:
+  db_data:
+  npm_data:
+  npm_letsencrypt:
